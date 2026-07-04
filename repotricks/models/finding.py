@@ -63,7 +63,7 @@ class ScanReport:
     """Aggregate scan report."""
 
     tool: str = "repotricks"
-    version: str = "0.2.0"
+    version: str = "0.2.1"
     target: str = ""
     scan_type: str = "local"
     ai_enabled: bool = False

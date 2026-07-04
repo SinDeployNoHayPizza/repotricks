@@ -1,6 +1,6 @@
 [project]
 name = "repotricks"
-version = "0.2.0"
+version = "0.2.1"
 description = "CLI tool to analyze Git repositories for malicious hooks, IDE task auto-execution, and supply-chain attack vectors"
 readme = "README.md"
 requires-python = ">=3.11"

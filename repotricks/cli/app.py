@@ -45,12 +45,14 @@ _SEVERITY_STYLES: dict[str, str] = {
 
 
 def _version_callback(version: bool) -> None:
-    """Print version and exit. Used as an eager callback so Typer processes
-    it before validating subcommands."""
+    """Print banner + version and exit. Used as an eager callback so Typer
+    processes it before validating subcommands."""
     if version:
         from repotricks import __version__
+        from repotricks.banner import show_banner
 
-        console.print(f"repotricks v{__version__}")
+        show_banner()
+        console.print(f"[bold]repotricks[/bold] v{__version__}")
         raise typer.Exit()
 
 
@@ -703,7 +705,7 @@ def _execute_dorks(dorks: list, quiet: bool = False) -> list:
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.v3+json",
-        "User-Agent": "repotricks/0.2.0",
+        "User-Agent": "repotricks/0.2.1",
     }
 
     for i, dork in enumerate(dorks):
@@ -801,7 +803,7 @@ def _render_dork_json(dorks: list, elapsed: float, output: Optional[Path] = None
 
     data = {
         "tool": "repotricks",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "dorks_count": len(dorks),
         "elapsed_seconds": round(elapsed, 2),
         "dorks": [
@@ -840,7 +842,7 @@ def _render_dork_sarif(dorks: list, elapsed: float, output: Optional[Path] = Non
                 "tool": {
                     "driver": {
                         "name": "repotricks",
-                        "version": "0.2.0",
+                        "version": "0.2.1",
                         "informationUri": "https://github.com/your-org/repotricks",
                     }
                 },
