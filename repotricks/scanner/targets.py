@@ -6,23 +6,37 @@ import fnmatch
 from pathlib import Path
 
 
-def discover(repo_path: Path) -> dict[Path, str]:
+def discover(
+    repo_path: Path,
+    *,
+    require_git: bool = False,
+) -> dict[Path, str]:
     """Scan *repo_path* for hook files, IDE configs, and hook-manager configs.
 
     Returns ``{filepath: text_content}`` for every discovered file.  Binary or
-    unreadable files are silently skipped.  Returns an empty dict when
-    *repo_path* is not a Git repository.
+    unreadable files are silently skipped.
+
+    Parameters
+    ----------
+    repo_path:
+        Path to the repository or directory to scan.
+    require_git:
+        When ``True`` (default for ``scan``), returns an empty dict when
+        *repo_path* is not a Git repository.  When ``False`` (useful for
+        ``dork``), still scans for relevant config files even without
+        ``.git/``.
     """
     files: dict[Path, str] = {}
     repo_path = repo_path.resolve()
 
     git_dir = _resolve_git_dir(repo_path)
-    if git_dir is None:
+    if git_dir is None and require_git:
         return files
 
     # 1. Git hooks (.git/hooks/* excluding *.sample)
-    hooks_dir = git_dir / "hooks"
-    _collect_files(hooks_dir, files, exclude_pattern="*.sample")
+    if git_dir is not None:
+        hooks_dir = git_dir / "hooks"
+        _collect_files(hooks_dir, files, exclude_pattern="*.sample")
 
     # 2. .githooks/ directory (custom hooks path)
     _collect_files(repo_path / ".githooks", files)

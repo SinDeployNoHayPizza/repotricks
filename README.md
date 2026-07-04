@@ -120,7 +120,9 @@ repotricks/
 │   │   ├── engine.py            # LiteLLM wrapper for finding analysis
 │   │   └── prompts.py           # Structured system prompts + schema
 │   ├── dork/
-│   │   └── __init__.py          # Dork engine (scaffold)
+│   │   ├── __init__.py
+│   │   ├── generator.py         # Dork generation engine
+│   │   └── templates.py         # Search template catalog
 │   └── models/
 │       ├── finding.py          # Finding/severity data classes
 │       └── report.py           # Aggregate report model
@@ -146,9 +148,10 @@ User Input
   │     └─ output.render(findings)
   │
   └─ dork <repo>
-        └─ generator.from_findings(findings) -> dork_queries[]
-              ├─ [token set?] -> execute_against_github_api()
-              └─ output.render(dorks)
+        ├─ scanner + detectors -> findings
+        └─ generator.from_findings() -> dorks[]
+              ├─ [--execute + GITHUB_TOKEN] -> GitHub Search API
+              └─ render(dorks)
 ```
 
 ---
@@ -287,18 +290,28 @@ Safely clone and scan a remote repository before checkout.
 4. **If clean** → performs checkout ✅
 5. **If threats found** → deletes temp directory, shows report 🛑
 
-### `dork [OPTIONS] PATH_OR_URL`
+### `dork [OPTIONS] TARGET`
 
 Generate search dorks from a repository that tested positive.
 
 | Option | Description | Default |
 |---|---|---|
-| `PATH_OR_URL` | Local path or remote URL to analyze | (required) |
+| `TARGET` | Local path or remote URL to analyze | (required) |
 | `--find-similar` | Generate dorks to find repos using same techniques | off |
-| `--execute` | Run dorks against GitHub API (requires token) | off |
+| `--execute` | Run dorks against GitHub Search API (requires `GITHUB_TOKEN`) | off |
 | `--json` / `--sarif` | Output format | terminal |
 | `-o, --output` | Write to file | — |
 | `--engine` | Target search engine (`github`, `gitlab`, `all`) | `all` |
+
+**How it works:**
+1. Scans the target (same as `scan`) — no `.git/` required
+2. Runs all detectors against discovered files
+3. Passes findings to `DorkGenerator`, which produces dorks in four categories:
+   - **Code fragment** — exact snippet matches
+   - **File + technique** — filename + technique keywords
+   - **IOC-based** — IPs, domains, URLs extracted from findings
+   - **Boilerplate pattern** — common obfuscation patterns (base64, curl|bash)
+4. Optionally executes dorks against the GitHub Search API (`--execute`)
 
 ### `config [OPTIONS]`
 
@@ -545,7 +558,7 @@ dependencies = [
 | **F1** | CLI scaffold, `scan` (local + remote URL), 15 detectors (SH001–SH015), Rich/JSON output | ✅ Done |
 | **F2** | `clone` pre-clone mode with `--no-checkout` (merged into `scan` remote URL support) | ✅ Done |
 | **F3** | AI analysis via LiteLLM (OpenAI, Claude, Gemini, NVIDIA) — CLI flag + config ready | 🟡 Skeleton |
-| **F4** | Dork engine — generation + optional GitHub execution | 🟡 Skeleton |
+| **F4** | Dork engine — generation + optional GitHub execution | ✅ Done |
 | **F5** | SARIF output, `config` command, config.toml | 🟡 Skeleton |
 | **F6** | Test fixtures (493 tests), CI pipeline, `list-detectors` | ✅ Done |
 | **F7** | IOC extraction with VirusTotal enrichment | 🔵 Future |

@@ -199,7 +199,7 @@ def scan(
     # 1. Discover target files
     from repotricks.scanner.targets import discover
 
-    files = discover(resolved_path)
+    files = discover(resolved_path, require_git=True)
 
     if not files and not quiet:
         dot_git = resolved_path / ".git"
@@ -396,10 +396,64 @@ def dork(
         None, "-o", "--output", help="Write output to file."
     ),
 ) -> None:
-    """Generate search dorks from a repository that tested positive."""
-    console.print(f"[bold]Generating dorks from[/bold] {target}")
-    console.print("[dim]Not yet implemented -- this is a scaffold.[/dim]")
-    console.print("\n[green]OK[/green] Dork engine will run here.")
+    """Generate search dorks from a repository that tested positive.
+
+    Scans the target (local path or remote URL) with the full detector
+    suite, then converts findings into search-engine dorks for
+    GitHub Code Search, GitLab, and generic code search engines.
+
+    Use --execute with a GITHUB_TOKEN to run dorks automatically
+    against the GitHub Search API.
+    """
+    start_time = time.perf_counter()
+    resolved_path = _resolve_scan_target(target)
+    quiet = json_output or sarif_output
+
+    if not quiet:
+        console.print(f"[bold]Scanning[/bold] {resolved_path} for dork generation")
+
+    # 1. Discover files (no .git/ required — useful for dumping dorks from
+    #    findings on any directory)
+    from repotricks.scanner.targets import discover
+
+    files = discover(resolved_path, require_git=False)
+    if not files and not quiet:
+        console.print("  [yellow]No relevant config/hook files found.[/yellow]")
+    if not quiet:
+        console.print(f"  Found [bold]{len(files)}[/bold] file(s)")
+
+    # 2. Run detectors
+    from repotricks.detectors.registry import DetectorRegistry
+
+    registry = DetectorRegistry()
+    _register_core_detectors(registry, quiet)
+    findings = registry.run_all(files, severity_min="info")
+
+    if not quiet:
+        console.print(f"  Found [bold]{len(findings)}[/bold] finding(s)")
+
+    # 3. Generate dorks
+    from repotricks.dork.generator import DorkGenerator
+
+    generator = DorkGenerator(min_severity="info")
+    dorks = generator.from_findings(findings, engine=engine)
+
+    if not quiet:
+        console.print(f"  Generated [bold]{len(dorks)}[/bold] dork(s)")
+
+    # 4. Optional: execute dorks against GitHub API
+    if execute:
+        dorks = _execute_dorks(dorks, quiet=quiet)
+
+    # 5. Render output
+    elapsed = time.perf_counter() - start_time
+
+    if json_output:
+        _render_dork_json(dorks, elapsed, output)
+    elif sarif_output:
+        _render_dork_sarif(dorks, elapsed, output)
+    else:
+        _render_dork_terminal(dorks, target, elapsed, output)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -461,6 +515,201 @@ def list_detectors() -> None:
         table.add_row(rule_id, severity, name, desc)
 
     console.print(table)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# Dork rendering and execution helpers
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def _execute_dorks(dorks: list, quiet: bool = False) -> list:
+    """Execute dorks against the GitHub Search API.
+
+    Requires ``GITHUB_TOKEN`` env var.  Enriches each dork with
+    result count and sample matches.
+    """
+    import os
+
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        console.print(
+            "  [yellow]GITHUB_TOKEN not set — dork execution requires "
+            "a GitHub token.[/yellow]"
+        )
+        return dorks
+
+    import json
+    import urllib.request
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.v3+json",
+        "User-Agent": "repotricks/0.1.0",
+    }
+
+    for i, dork in enumerate(dorks):
+        if not quiet:
+            console.print(
+                f"  [{i + 1}/{len(dorks)}] Executing: [dim]{dork.query}[/dim]"
+            )
+
+        try:
+            url = (
+                f"https://api.github.com/search/code?q="
+                f"{urllib.parse.quote(dork.query)}&per_page=3"
+            )
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode())
+
+            total = data.get("total_count", 0)
+            # Enrich the dork in-place (store result as extra attr)
+            dork.result_count = total  # type: ignore[attr-defined]
+            dork.sample_urls = [  # type: ignore[attr-defined]
+                item.get("html_url", "")
+                for item in data.get("items", [])[:3]
+            ]
+
+            if not quiet:
+                console.print(f"    → {total} result(s)")
+        except Exception as exc:
+            logger.debug("Dork execution failed: %s", exc)
+
+    return dorks
+
+
+def _render_dork_terminal(
+    dorks: list, target: str, elapsed: float, output: Optional[Path] = None,
+) -> None:
+    """Render dorks as a Rich-formatted terminal display."""
+    from rich.table import Table
+    from rich.tree import Tree
+
+    if not dorks:
+        console.print("[yellow]No dorks generated — no findings to work from.[/yellow]")
+        return
+
+    tree = Tree(f"[bold]Dorks for[/bold] {target}")
+
+    # Group by category
+    groups: dict[str, list] = {}
+    for d in dorks:
+        groups.setdefault(d.category, []).append(d)
+
+    category_labels = {
+        "code_fragment": "Code fragment",
+        "file_technique": "File + technique",
+        "ioc": "IOC-based",
+        "boilerplate": "Boilerplate pattern",
+    }
+
+    for cat, items in groups.items():
+        label = category_labels.get(cat, cat)
+        branch = tree.add(f"[cyan]{label}[/cyan] ({len(items)})")
+        for d in items:
+            result_info = ""
+            if hasattr(d, "result_count"):
+                result_info = f" [dim]({d.result_count} results)[/dim]"
+            branch.add(f"[dim]{d.query}[/dim]{result_info}")
+
+    console.print(tree)
+
+    # Summary
+    parts = [f"[bold]Dorks:[/bold] {len(dorks)}"]
+    parts.append(f"Time: {elapsed:.2f}s")
+    console.print("  |  ".join(parts))
+
+    # Write to file if requested
+    if output:
+        import json
+
+        data = [
+            {
+                "query": d.query,
+                "url": d.url,
+                "engine": d.engine,
+                "category": d.category,
+            }
+            for d in dorks
+        ]
+        output.write_text(json.dumps(data, indent=2))
+        console.print(f"\n  Dorks written to [bold]{output}[/bold]")
+
+
+def _render_dork_json(dorks: list, elapsed: float, output: Optional[Path] = None) -> None:
+    """Render dorks as JSON."""
+    import json
+
+    data = {
+        "tool": "repotricks",
+        "version": "0.1.0",
+        "dorks_count": len(dorks),
+        "elapsed_seconds": round(elapsed, 2),
+        "dorks": [
+            {
+                "query": d.query,
+                "url": d.url,
+                "engine": d.engine,
+                "category": d.category,
+            }
+            for d in dorks
+        ],
+    }
+
+    text = json.dumps(data, indent=2)
+    if output:
+        from repotricks.cli.output import write_output
+
+        write_output(text, output)
+        console.print(f"  Dorks written to [bold]{output}[/bold]")
+    else:
+        _write_stdout(text)
+
+
+def _render_dork_sarif(dorks: list, elapsed: float, output: Optional[Path] = None) -> None:
+    """Render dorks as a SARIF 2.1.0 artifact."""
+    import json
+
+    sarif: dict = {
+        "$schema": (
+            "https://raw.githubusercontent.com/oasis-tcs/sarif-spec"
+            "/2.1.0/sarif-2-1/schema.json"
+        ),
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "repotricks",
+                        "version": "0.1.0",
+                        "informationUri": "https://github.com/your-org/repotricks",
+                    }
+                },
+                "properties": {
+                    "dorks_count": len(dorks),
+                    "elapsed_seconds": round(elapsed, 2),
+                },
+                "artifacts": [
+                    {
+                        "location": {"uri": d.url},
+                        "description": {
+                            "text": f"[{d.category}] {d.query}"
+                        },
+                    }
+                    for d in dorks
+                ],
+            }
+        ],
+    }
+
+    text = json.dumps(sarif, indent=2)
+    if output:
+        from repotricks.cli.output import write_output
+
+        write_output(text, output)
+        console.print(f"  Dorks written to [bold]{output}[/bold]")
+    else:
+        _write_stdout(text)
 
 
 # ═══════════════════════════════════════════════════════════════════════
