@@ -565,12 +565,14 @@ dependencies = [
 | **F1** | CLI scaffold, `scan` (local + remote URL), 15 detectors (SH001–SH015), Rich/JSON output | ✅ Done |
 | **F2** | `clone` pre-clone mode with `--no-checkout` (merged into `scan` remote URL support) | ✅ Done |
 | **F3** | AI analysis via LiteLLM (OpenAI, Claude, Gemini, NVIDIA) — CLI flag + config ready | 🟡 Skeleton |
-| **F4** | Dork engine — generation (structural patterns only, no IOC), optional AI refinement, GitHub execution | ✅ Done |
+| **F4** | Dork engine — structural dork generation, optional AI refinement, GitHub execution | 🟡 Needs iteration |
 | **F5** | SARIF output, `config` command, config.toml | 🟡 Skeleton |
 | **F6** | Test fixtures (493 tests), CI pipeline, `list-detectors` | ✅ Done |
-| **F7** | IOC extraction with VirusTotal enrichment | 🔵 Future |
-| **F8** | GitLab/Bitbucket remote scan API | 🔵 Future |
-| **F9** | VS Code extension integration | 🔵 Future |
+| **F7** | Dork quality: generalize queries for real GitHub search results | 🔵 Future |
+| **F8** | AI-enhanced dork generation — LLM suggests search patterns from findings | 🔵 Future |
+| **F9** | IOC extraction with VirusTotal enrichment | 🔵 Future |
+| **F10** | GitLab/Bitbucket remote scan API | 🔵 Future |
+| **F11** | VS Code extension integration | 🔵 Future |
 
 ---
 
