@@ -149,7 +149,9 @@ User Input
   │
   └─ dork <repo>
         ├─ scanner + detectors -> findings
+        ├─ [--ai] -> AIEngine -> solo confirmed/uncertain
         └─ generator.from_findings() -> dorks[]
+              ├─ code_fragment | file_technique | boilerplate
               ├─ [--execute + GITHUB_TOKEN] -> GitHub Search API
               └─ render(dorks)
 ```
@@ -294,10 +296,13 @@ Safely clone and scan a remote repository before checkout.
 
 Generate search dorks from a repository that tested positive.
 
+Dorks target the **mechanism** (the hook, task, or config that enables execution), not the destination — URLs, IPs, and domains change per repo and are not used as dork fodder.
+
 | Option | Description | Default |
 |---|---|---|
 | `TARGET` | Local path or remote URL to analyze | (required) |
-| `--find-similar` | Generate dorks to find repos using same techniques | off |
+| `--ai` | Use AI to confirm findings and refine dork queries | off |
+| `--find-similar` | Generate dorks to find repos using the same techniques | off |
 | `--execute` | Run dorks against GitHub Search API (requires `GITHUB_TOKEN`) | off |
 | `--json` / `--sarif` | Output format | terminal |
 | `-o, --output` | Write to file | — |
@@ -306,12 +311,12 @@ Generate search dorks from a repository that tested positive.
 **How it works:**
 1. Scans the target (same as `scan`) — no `.git/` required
 2. Runs all detectors against discovered files
-3. Passes findings to `DorkGenerator`, which produces dorks in four categories:
+3. **[Optional `--ai`]** Sends findings to the LLM; dismissed findings are excluded from dork generation
+4. Passes findings to `DorkGenerator`, which produces dorks in three structural categories:
    - **Code fragment** — exact snippet matches
    - **File + technique** — filename + technique keywords
-   - **IOC-based** — IPs, domains, URLs extracted from findings
-   - **Boilerplate pattern** — common obfuscation patterns (base64, curl|bash)
-4. Optionally executes dorks against the GitHub Search API (`--execute`)
+   - **Boilerplate pattern** — common obfuscation patterns (base64, curl\|bash, /dev/tcp)
+5. Optionally executes dorks against the GitHub Search API (`--execute`)
 
 ### `config [OPTIONS]`
 
@@ -398,14 +403,16 @@ When `repotricks dork <repo>` runs against a positive repository, it generates *
 
 ### Dork Categories
 
+Dorks target the **mechanism** — the Git hook, VS Code task, or config that enables execution — not the destination. URLs, IPs, and domains change per repository and are intentionally excluded.
+
 | Category | Example |
 |---|---|
-| **Code fragment** | `"curl -s https://malicious" "| bash"` — exact payload snippets |
-| **File path** | `path:.vscode/tasks.json "folderOpen" "hide"` |
-| **Filename + technique** | `filename:post-checkout "base64" "-d"` |
-| **IOC-based** | Domain, IP, or SHA256 string search |
-| **Boilerplate** | Common obfuscation wrapper patterns |
+| **Code fragment** | `"curl -s" "| bash"` — exact payload snippets |
+| **File + technique** | `filename:tasks.json "folderOpen"` — hook/task file + technique keyword |
+| **Boilerplate** | `base64 -d \| bash` — common obfuscation wrapper patterns |
 | **Metadata** | Same author name, repo description patterns |
+
+With `--ai`, findings that the LLM dismisses as false positives are excluded from dork generation.
 
 ### Target Engines
 
@@ -558,7 +565,7 @@ dependencies = [
 | **F1** | CLI scaffold, `scan` (local + remote URL), 15 detectors (SH001–SH015), Rich/JSON output | ✅ Done |
 | **F2** | `clone` pre-clone mode with `--no-checkout` (merged into `scan` remote URL support) | ✅ Done |
 | **F3** | AI analysis via LiteLLM (OpenAI, Claude, Gemini, NVIDIA) — CLI flag + config ready | 🟡 Skeleton |
-| **F4** | Dork engine — generation + optional GitHub execution | ✅ Done |
+| **F4** | Dork engine — generation (structural patterns only, no IOC), optional AI refinement, GitHub execution | ✅ Done |
 | **F5** | SARIF output, `config` command, config.toml | 🟡 Skeleton |
 | **F6** | Test fixtures (493 tests), CI pipeline, `list-detectors` | ✅ Done |
 | **F7** | IOC extraction with VirusTotal enrichment | 🔵 Future |

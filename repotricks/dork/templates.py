@@ -85,31 +85,6 @@ def file_technique(
     return query, url, "file_technique"
 
 
-def ioc_search(ioc_type: str, ioc_value: str) -> tuple[str, str, str]:
-    """Generate a dork from an indicator of compromise.
-
-    Returns ``(query, url, "ioc")``.
-    """
-    if ioc_type in ("ip", "domain"):
-        query = f'"{ioc_value}"'
-    elif ioc_type == "url":
-        # Extract hostname from URL
-        try:
-            from urllib.parse import urlparse
-
-            parsed = urlparse(ioc_value)
-            host = parsed.hostname or ioc_value
-        except Exception:
-            host = ioc_value
-        query = f'"{host}"'
-    elif ioc_type == "hash":
-        query = ioc_value[:20]  # first 20 chars is enough
-    else:
-        query = _sanitize_query(ioc_value, max_len=60)
-    url = _github_search_url(query)
-    return query, url, "ioc"
-
-
 def boilerplate(snippet: str) -> tuple[str, str, str]:
     """Generate a dork for a common obfuscation or boilerplate pattern.
 
@@ -144,7 +119,6 @@ class TemplateFn(Protocol):
 _TEMPLATES: dict[str, TemplateFn] = {
     "code_fragment": code_fragment,
     "file_technique": file_technique,
-    "ioc": ioc_search,
     "boilerplate": boilerplate,
     "metadata": metadata,
 }

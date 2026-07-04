@@ -375,6 +375,9 @@ def dork(
     target: str = typer.Argument(
         ..., help="Local path or remote URL of a positive repository."
     ),
+    ai: bool = typer.Option(
+        False, "--ai", help="Use AI to confirm findings and refine dork queries."
+    ),
     find_similar: bool = typer.Option(
         False,
         "--find-similar",
@@ -399,11 +402,17 @@ def dork(
     """Generate search dorks from a repository that tested positive.
 
     Scans the target (local path or remote URL) with the full detector
-    suite, then converts findings into search-engine dorks for
+    suite, then converts findings into structural dorks for
     GitHub Code Search, GitLab, and generic code search engines.
 
-    Use --execute with a GITHUB_TOKEN to run dorks automatically
-    against the GitHub Search API.
+    Dorks target the *mechanism* — the hook, task, or config that
+    enables execution — not IPs, domains, or URLs (which change per
+    repository).
+
+    Use --ai to let the LLM confirm or dismiss findings before dork
+    generation; only confirmed/uncertain findings produce dorks.
+    Use --execute with a GITHUB_TOKEN to run generated dorks
+    automatically against the GitHub Search API.
     """
     start_time = time.perf_counter()
     resolved_path = _resolve_scan_target(target)
@@ -432,11 +441,47 @@ def dork(
     if not quiet:
         console.print(f"  Found [bold]{len(findings)}[/bold] finding(s)")
 
-    # 3. Generate dorks
+    # 2b. AI analysis (optional) — filters findings before dork generation
+    dork_findings: list = findings
+    if ai and findings:
+        if not quiet:
+            console.print("  Running AI analysis to refine dorks...")
+
+        from repotricks.ai.engine import AIEngine
+
+        try:
+            engine_ai = AIEngine(provider=None, model=None)
+            analyzed = engine_ai.analyze_findings(findings)
+
+            # Only confirmed and uncertain findings produce dorks
+            dork_findings = [
+                f for f in analyzed
+                if f.ai_verdict.value in ("confirmed", "uncertain")
+            ]
+            dismissed_count = sum(
+                1 for f in analyzed if f.ai_verdict.value == "dismissed"
+            )
+
+            if not quiet:
+                verdict_summary = (
+                    f"  AI: {sum(1 for f in analyzed if f.ai_verdict.value == 'confirmed')} confirmed, "
+                    f"{sum(1 for f in analyzed if f.ai_verdict.value == 'uncertain')} uncertain, "
+                    f"{dismissed_count} dismissed"
+                )
+                if engine_ai.model:
+                    verdict_summary += f" ({engine_ai.model})"
+                console.print(verdict_summary)
+
+        except Exception as exc:
+            logger.warning("AI analysis failed: %s", exc)
+            if not quiet:
+                console.print(f"  [yellow]AI analysis skipped: {exc}[/yellow]")
+
+    # 3. Generate dorks (from filtered findings)
     from repotricks.dork.generator import DorkGenerator
 
     generator = DorkGenerator(min_severity="info")
-    dorks = generator.from_findings(findings, engine=engine)
+    dorks = generator.from_findings(dork_findings, engine=engine)
 
     if not quiet:
         console.print(f"  Generated [bold]{len(dorks)}[/bold] dork(s)")
