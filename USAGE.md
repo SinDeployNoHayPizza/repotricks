@@ -181,17 +181,6 @@ format = "terminal"
 
 # Color output (auto-detects if interactive)
 color = true
-
-# ── Trusted Sources ──────────────────────────────────────────────
-# These publishers are whitelisted for HK006/untrusted-repo checks
-[trusted]
-publishers = [
-    "https://github.com/pre-commit",
-    "https://github.com/psf",
-    "https://github.com/PyCQA",
-    "https://github.com/astral-sh",
-    "https://github.com/google",
-]
 ```
 
 ### Environment Variables

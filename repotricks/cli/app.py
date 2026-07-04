@@ -506,21 +506,135 @@ def dork(
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def _print_config(cfg: dict) -> None:
+    """Pretty-print the config as a Rich table."""
+    from rich.console import Console
+    from rich.table import Table
+
+    from repotricks.config import get_config_path
+
+    console = Console()
+    cfg_path = get_config_path()
+
+    if cfg_path.exists():
+        console.print(f"[bold]Configuration[/bold] [dim]({cfg_path})[/dim]")
+    else:
+        console.print("[bold]Configuration[/bold] [dim](defaults — no file set)[/dim]")
+
+    for section, values in cfg.items():
+        if not isinstance(values, dict) or not values:
+            continue
+        table = Table(title=f"[{section}]", box=None, show_header=False, padding=(0, 2))
+        table.add_column("key", style="cyan", no_wrap=True)
+        table.add_column("value", style="white")
+        for key, val in values.items():
+            if val == "" or val is None or val == []:
+                display = "[dim](unset)[/dim]"
+            elif isinstance(val, bool):
+                display = "[green]true[/green]" if val else "[dim]false[/dim]"
+            elif isinstance(val, list):
+                display = ", ".join(str(v) for v in val)
+            else:
+                display = str(val)
+            table.add_row(key, display)
+        console.print(table)
+
+    console.print(
+        "\n[dim]Use [bold]--set KEY VALUE[/bold] to change, "
+        "[bold]--unset KEY[/bold] to reset, "
+        "[bold]--init[/bold] to create the file.[/dim]"
+    )
+
+
 @app.command()
 def config(
     show: bool = typer.Option(False, "--show", help="Display current configuration."),
-    init: bool = typer.Option(False, "--init", help="Create default config interactively."),
+    init: bool = typer.Option(
+        False, "--init", help="Create default config file if missing."
+    ),
     set_key: Optional[list[str]] = typer.Option(
-        None, "--set", metavar="KEY VALUE", help="Set a config value."
+        None, "--set", metavar="KEY VALUE", help="Set a config value (e.g. --set ai.provider anthropic)."
     ),
     unset_key: Optional[str] = typer.Option(
-        None, "--unset", metavar="KEY", help="Remove a config value."
+        None, "--unset", metavar="KEY", help="Remove a config value (reset to default)."
     ),
     path: bool = typer.Option(False, "--path", help="Show config file path."),
 ) -> None:
-    """Manage repotricks configuration."""
-    console.print("[bold]Configuration[/bold]")
-    console.print("[dim]Not yet implemented — this is a scaffold.[/dim]")
+    """Manage repotricks configuration.
+
+    Config file location: ~/.config/repotricks/config.toml (or
+    $XDG_CONFIG_HOME/repotricks/config.toml).
+
+    Priority: CLI flags > env vars > config file > built-in defaults.
+
+    Examples:
+
+      repotricks config --show
+
+      repotricks config --set ai.provider anthropic
+
+      repotricks config --set ai.model anthropic/claude-sonnet-4-20250514
+
+      repotricks config --set scan.severity high
+
+      repotricks config --unset ai.api_key
+    """
+    from repotricks.config import (
+        get_config_path,
+        init_config,
+        load_config,
+        save_config,
+        set_value,
+        unset_value,
+    )
+
+    # ── --path (fast, no config load needed) ──────────────────────
+    if path:
+        cfg_path = get_config_path()
+        exists = cfg_path.exists()
+        console.print(str(cfg_path))
+        if not exists:
+            console.print("  [dim]File does not exist yet. Use --init to create it.[/dim]")
+        return
+
+    # ── --init ───────────────────────────────────────────────────
+    if init:
+        cfg = init_config()
+        console.print(f"[green]Created[/green] {get_config_path()}")
+        _print_config(cfg)
+        return
+
+    # ── --set ────────────────────────────────────────────────────
+    if set_key:
+        if len(set_key) < 2:
+            console.print("[red]Error:[/red] --set requires KEY and VALUE arguments.")
+            raise typer.Exit(code=2)
+
+        key = set_key[0]
+        value = " ".join(set_key[1:])
+        cfg = load_config()
+        err = set_value(cfg, key, value)
+        if err:
+            console.print(f"[red]Error:[/red] {err}")
+            raise typer.Exit(code=2)
+        save_config(cfg)
+        console.print(f"[green]Set[/green] [bold]{key}[/bold] = {value}")
+        return
+
+    # ── --unset ─────────────────────────────────────────────────
+    if unset_key:
+        cfg = load_config()
+        err = unset_value(cfg, unset_key)
+        if err:
+            console.print(f"[red]Error:[/red] {err}")
+            raise typer.Exit(code=2)
+        save_config(cfg)
+        console.print(f"[green]Unset[/green] [bold]{unset_key}[/bold] (reset to default)")
+        return
+
+    # ── Default / --show ─────────────────────────────────────────
+    cfg = load_config()
+    _print_config(cfg)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -589,7 +703,7 @@ def _execute_dorks(dorks: list, quiet: bool = False) -> list:
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.v3+json",
-        "User-Agent": "repotricks/0.1.0",
+        "User-Agent": "repotricks/0.2.0",
     }
 
     for i, dork in enumerate(dorks):
@@ -687,7 +801,7 @@ def _render_dork_json(dorks: list, elapsed: float, output: Optional[Path] = None
 
     data = {
         "tool": "repotricks",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "dorks_count": len(dorks),
         "elapsed_seconds": round(elapsed, 2),
         "dorks": [
@@ -726,7 +840,7 @@ def _render_dork_sarif(dorks: list, elapsed: float, output: Optional[Path] = Non
                 "tool": {
                     "driver": {
                         "name": "repotricks",
-                        "version": "0.1.0",
+                        "version": "0.2.0",
                         "informationUri": "https://github.com/your-org/repotricks",
                     }
                 },

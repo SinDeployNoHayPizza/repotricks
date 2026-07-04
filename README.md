@@ -358,7 +358,7 @@ List all available detection rules with severity, ID, and description.
 Each detector supports:
 - **Line-precise matching** — reports exact line numbers
 - **Context capture** — includes surrounding code lines
-- **False-positive suppression** — trusted publishers (pre-commit, PyCQA, astral-sh, Google) are whitelisted
+- **Line-level precision** — each finding reports the exact line(s) where the pattern was matched
 
 ---
 

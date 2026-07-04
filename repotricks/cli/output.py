@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from repotricks import __version__
+
 
 def render_terminal(report: dict[str, Any]) -> str:
     """Render report to Rich-formatted terminal string."""
@@ -32,7 +34,7 @@ def render_sarif(report: dict[str, Any]) -> str:
                 "tool": {
                     "driver": {
                         "name": "repotricks",
-                        "version": report.get("version", "0.1.0"),
+                        "version": report.get("version", __version__),
                         "informationUri": "https://github.com/your-org/repotricks",
                     }
                 },
