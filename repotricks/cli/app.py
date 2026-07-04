@@ -843,7 +843,7 @@ def _render_dork_sarif(dorks: list, elapsed: float, output: Optional[Path] = Non
                     "driver": {
                         "name": "repotricks",
                         "version": "0.2.1",
-                        "informationUri": "https://github.com/your-org/repotricks",
+                        "informationUri": "https://github.com/SinDeployNoHayPizza/repotricks",
                     }
                 },
                 "properties": {

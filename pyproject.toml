@@ -43,10 +43,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/repotricks"
-Documentation = "https://github.com/your-org/repotricks#readme"
-Source = "https://github.com/your-org/repotricks"
-Issues = "https://github.com/your-org/repotricks/issues"
+Homepage = "https://github.com/SinDeployNoHayPizza/repotricks"
+Documentation = "https://github.com/SinDeployNoHayPizza/repotricks#readme"
+Source = "https://github.com/SinDeployNoHayPizza/repotricks"
+Issues = "https://github.com/SinDeployNoHayPizza/repotricks/issues"
 
 [project.scripts]
 repotricks = "repotricks.cli.app:app"

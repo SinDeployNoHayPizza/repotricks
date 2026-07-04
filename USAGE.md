@@ -59,7 +59,7 @@ uv tool upgrade repotricks
 
 **Install from local source:**
 ```bash
-git clone https://github.com/your-org/repotricks.git
+git clone https://github.com/SinDeployNoHayPizza/repotricks.git
 cd repotricks
 uv tool install .
 ```
@@ -77,7 +77,7 @@ pip install repotricks
 
 **From source:**
 ```bash
-git clone https://github.com/your-org/repotricks.git
+git clone https://github.com/SinDeployNoHayPizza/repotricks.git
 cd repotricks
 pip install .
 ```
@@ -89,7 +89,7 @@ pip install .
 docker build -t repotricks .
 
 # Or pull from registry
-docker pull ghcr.io/your-org/repotricks:latest
+docker pull ghcr.io/SinDeployNoHayPizza/repotricks:latest
 
 # Verify
 docker run --rm repotricks --version
@@ -581,7 +581,7 @@ SARIF output is compatible with [GitHub Code Scanning](https://docs.github.com/e
               "shortDescription": "Shell injection in hook script",
               "fullDescription": "Detects curl|bash, wget|sh, and other remote code execution patterns in Git hooks",
               "defaultLevel": "error",
-              "helpUri": "https://github.com/your-org/repotricks/docs/rules/SH001.md"
+              "helpUri": "https://github.com/SinDeployNoHayPizza/repotricks/docs/rules/SH001.md"
             }
           ]
         }
@@ -630,7 +630,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run repotricks
-        uses: docker://ghcr.io/your-org/repotricks:latest
+        uses: docker://ghcr.io/SinDeployNoHayPizza/repotricks:latest
         with:
           args: scan . --sarif -o results.sarif --severity high
 

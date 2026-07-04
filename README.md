@@ -173,7 +173,7 @@ User Input
 uv tool install repotricks
 
 # Or install from source
-git clone https://github.com/your-org/repotricks.git
+git clone https://github.com/SinDeployNoHayPizza/repotricks.git
 cd repotricks
 uv tool install .
 
@@ -191,7 +191,7 @@ pip install repotricks
 
 ```bash
 # Pull official image
-docker pull ghcr.io/your-org/repotricks:latest
+docker pull ghcr.io/SinDeployNoHayPizza/repotricks:latest
 
 # Or build locally
 docker build -t repotricks .
@@ -518,7 +518,7 @@ max_results = 10
 
 ```bash
 # Clone
-git clone https://github.com/your-org/repotricks.git
+git clone https://github.com/SinDeployNoHayPizza/repotricks.git
 cd repotricks
 
 # Create virtual environment with uv

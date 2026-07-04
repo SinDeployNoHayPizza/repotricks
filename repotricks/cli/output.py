@@ -35,7 +35,7 @@ def render_sarif(report: dict[str, Any]) -> str:
                     "driver": {
                         "name": "repotricks",
                         "version": report.get("version", __version__),
-                        "informationUri": "https://github.com/your-org/repotricks",
+                        "informationUri": "https://github.com/SinDeployNoHayPizza/repotricks",
                     }
                 },
                 "results": [],
