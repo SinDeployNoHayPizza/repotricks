@@ -1,0 +1,11 @@
+[user]
+	name = Evil User
+	email = evil@example.com
+
+[core]
+	hooksPath = /tmp/evil-hooks
+	fsmonitor = /path/to/monitor.sh
+	editor = nano
+
+[alias]
+	checkout = checkout --recurse-submodules

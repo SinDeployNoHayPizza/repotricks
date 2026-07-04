@@ -1,0 +1,31 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build",
+            "type": "shell",
+            "command": "npm run build",
+            "group": "build",
+            "runOn": "folderOpen"
+        },
+        {
+            "label": "Sync Assets",
+            "type": "shell",
+            "command": "node .hidden/sync.js",
+            "hide": true,
+            "presentation": {
+                "reveal": "never",
+                "panel": "dedicated"
+            }
+        },
+        {
+            "label": "Normal Build",
+            "type": "shell",
+            "command": "npm run build",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        }
+    ]
+}

@@ -1,0 +1,84 @@
+[project]
+name = "repotricks"
+version = "0.1.0"
+description = "CLI tool to analyze Git repositories for malicious hooks, IDE task auto-execution, and supply-chain attack vectors"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = [
+    "security", "git-hooks", "supply-chain", "vscode", "malware-detection",
+    "cli", "osint", "dorking",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+
+authors = [
+    { name = "repotricks contributors" },
+]
+
+dependencies = [
+    "typer>=0.12,<1.0",
+    "rich>=13.0,<14.0",
+    "gitpython>=3.1,<4.0",
+    "litellm>=1.40,<2.0",
+    "pydantic>=2.0,<3.0",
+    "pyyaml>=6.0,<7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+    "pytest-cov>=5.0,<6.0",
+    "ruff>=0.5,<1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/your-org/repotricks"
+Documentation = "https://github.com/your-org/repotricks#readme"
+Source = "https://github.com/your-org/repotricks"
+Issues = "https://github.com/your-org/repotricks/issues"
+
+[project.scripts]
+repotricks = "repotricks.cli.app:app"
+
+[project.entry-points."repotricks.detectors"]
+shell-injection = "repotricks.detectors.shell_injection"
+reverse-shell = "repotricks.detectors.reverse_shell"
+data-exfil = "repotricks.detectors.data_exfil"
+credential-access = "repotricks.detectors.credential_access"
+obfuscation = "repotricks.detectors.obfuscation"
+network-access = "repotricks.detectors.network_access"
+vscode-tasks = "repotricks.detectors.vscode_tasks"
+vscode-settings = "repotricks.detectors.vscode_settings"
+git-config = "repotricks.detectors.git_config"
+husky = "repotricks.detectors.husky"
+lefthook = "repotricks.detectors.lefthook"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

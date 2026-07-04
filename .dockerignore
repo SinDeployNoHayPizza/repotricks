@@ -1,0 +1,13 @@
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.git
+.gitignore
+.atl
+.venv
+venv
+*.egg-info
+dist
+build
+tests/fixtures

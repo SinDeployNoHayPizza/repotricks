@@ -1,0 +1,29 @@
+# lefthook.yml — legitimate configuration with pinned SHA references
+# All commands reference local tools, no network downloads.
+
+pre-commit:
+  commands:
+    lint:
+      run: npx eslint {staged_files}
+      skip:
+        - merge
+        - rebase
+      tags: ["style"]
+    format:
+      run: npx prettier --check {staged_files}
+      tags: ["style"]
+    test:
+      run: npm test
+      tags: ["coverage"]
+
+commit-msg:
+  commands:
+    commitlint:
+      run: npx commitlint --edit {1}
+
+pre-push:
+  commands:
+    typecheck:
+      run: npx tsc --noEmit
+    audit:
+      run: npm audit --audit-level=high

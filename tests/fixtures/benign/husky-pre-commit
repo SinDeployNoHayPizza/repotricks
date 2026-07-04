@@ -1,0 +1,5 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+# Legitimate Husky hook — runs lint-staged only
+npx lint-staged

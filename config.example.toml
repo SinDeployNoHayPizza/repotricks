@@ -1,0 +1,55 @@
+# ── repotricks configuration ──────────────────────────────────────
+# Copy to ~/.config/repotricks/config.toml and customize.
+#
+# Priority: CLI flags > env vars > config file > defaults
+
+[ai]
+# Provider: "openai", "anthropic", "gemini", "nvidia"
+provider = "openai"
+
+# Model string in LiteLLM format:
+#   openai/gpt-4o
+#   anthropic/claude-sonnet-4-20250514
+#   gemini/gemini-2.5-pro
+#   nvidia/nemotron-4-340b-instruct
+model = "openai/gpt-4o"
+
+# API key (leave empty to use REPOTRICKS_AI_KEY env var)
+# api_key = "sk-..."
+
+[scan]
+# Minimum severity to report: "critical", "high", "medium", "low", "info"
+severity = "medium"
+
+# Include GitHub Actions workflow files in scan
+include_devops = false
+
+# Always enable AI analysis
+ai_always = false
+
+[dork]
+# GitHub token for automatic dork execution (or GITHUB_TOKEN env var)
+# github_token = "ghp_..."
+
+# Max search results per dork query
+max_results = 10
+
+# Default search engines: "github", "gitlab", "all"
+engine = "all"
+
+[output]
+# Default format: "terminal", "json", "sarif"
+format = "terminal"
+
+# Color output (auto-detects if interactive)
+color = true
+
+[trusted]
+# Publishers whitelisted for SHA/untrusted-source checks
+publishers = [
+    "https://github.com/pre-commit",
+    "https://github.com/psf",
+    "https://github.com/PyCQA",
+    "https://github.com/astral-sh",
+    "https://github.com/google",
+]

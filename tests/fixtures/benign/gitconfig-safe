@@ -1,0 +1,21 @@
+[user]
+	name = Developer
+	email = dev@example.com
+
+[core]
+	editor = vim
+	autocrlf = input
+	whitespace = trailing-space,space-before-tab
+
+[color]
+	ui = auto
+
+[diff]
+	tool = vimdiff
+
+[alias]
+	st = status
+	co = checkout
+	br = branch
+	ci = commit
+	lg = log --oneline --graph
