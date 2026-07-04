@@ -89,7 +89,7 @@ pip install .
 docker build -t repotricks .
 
 # Or pull from registry
-docker pull ghcr.io/SinDeployNoHayPizza/repotricks:latest
+docker pull emcdesarrollos/repotricks:latest
 
 # Verify
 docker run --rm repotricks --version
@@ -630,7 +630,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run repotricks
-        uses: docker://ghcr.io/SinDeployNoHayPizza/repotricks:latest
+        uses: docker://emcdesarrollos/repotricks:latest
         with:
           args: scan . --sarif -o results.sarif --severity high
 

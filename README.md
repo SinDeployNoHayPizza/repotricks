@@ -191,7 +191,7 @@ pip install repotricks
 
 ```bash
 # Pull official image
-docker pull ghcr.io/SinDeployNoHayPizza/repotricks:latest
+docker pull emcdesarrollos/repotricks:latest
 
 # Or build locally
 docker build -t repotricks .
