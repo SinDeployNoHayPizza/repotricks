@@ -116,7 +116,9 @@ repotricks/
 │   │   ├── husky.py
 │   │   └── lefthook.py
 │   ├── ai/
-│   │   └── __init__.py          # LiteLLM AI integration (scaffold)
+│   │   ├── __init__.py
+│   │   ├── engine.py            # LiteLLM wrapper for finding analysis
+│   │   └── prompts.py           # Structured system prompts + schema
 │   ├── dork/
 │   │   └── __init__.py          # Dork engine (scaffold)
 │   └── models/

@@ -233,10 +233,47 @@ def scan(
         ignore_patterns=ignore,
     )
 
+    # 2b. AI analysis (optional)
+    ai_provider: str | None = None
+    ai_model: str | None = None
+    if ai and findings:
+        if not quiet:
+            console.print("  Running AI analysis via LiteLLM...")
+
+        from repotricks.ai.engine import AIEngine
+
+        try:
+            engine = AIEngine(provider=None, model=None)  # reads env vars
+            findings = engine.analyze_findings(findings)
+            ai_provider = engine.provider
+            ai_model = engine.model
+            confirmed = sum(
+                1 for f in findings if f.ai_verdict.value == "confirmed"
+            )
+            dismissed = sum(
+                1 for f in findings if f.ai_verdict.value == "dismissed"
+            )
+            uncertain = sum(
+                1 for f in findings if f.ai_verdict.value == "uncertain"
+            )
+            if not quiet:
+                console.print(
+                    f"  AI verdicts: [green]{confirmed} confirmed[/green], "
+                    f"[yellow]{uncertain} uncertain[/yellow], "
+                    f"[dim]{dismissed} dismissed[/dim] "
+                    f"([dim]{engine.model}[/dim])"
+                )
+        except Exception as exc:
+            logger.warning("AI analysis failed: %s", exc)
+            if not quiet:
+                console.print(f"  [yellow]AI analysis skipped: {exc}[/yellow]")
+
     # 3. Build report
     report = ScanReport(
         target=str(resolved_path),
         ai_enabled=ai,
+        ai_provider=ai_provider or "",
+        ai_model=ai_model or "",
         findings=findings,
     )
     summary = report.summary
@@ -486,6 +523,17 @@ def _register_core_detectors(registry, quiet: bool = False) -> None:
 # ═══════════════════════════════════════════════════════════════════════
 
 
+def _verdict_badge(verdict: str) -> str:
+    """Return a coloured Rich label for an AI verdict."""
+    badges = {
+        "confirmed": "[green]✓ confirmed[/green]",
+        "dismissed": "[dim]✗ dismissed[/dim]",
+        "uncertain": "[yellow]? uncertain[/yellow]",
+        "not_evaluated": "",
+    }
+    return badges.get(verdict, "")
+
+
 def _render_terminal(
     findings: list,
     summary: dict[str, int],
@@ -509,10 +557,14 @@ def _render_terminal(
         style = _SEVERITY_STYLES.get(sev.lower(), "")
         branch = tree.add(f"[{style}]{sev}[/{style}] ({len(groups[sev])})")
         for finding in groups[sev]:
-            branch.add(
+            badge = _verdict_badge(finding.ai_verdict.value)
+            label = (
                 f"[{style}]\\[{finding.rule_id}][/{style}] "
                 f"{finding.file.name}:{finding.line} — {finding.description}"
             )
+            if badge:
+                label = f"{label}  {badge}"
+            branch.add(label)
 
     console.print(tree)
 
@@ -559,7 +611,7 @@ def _print_summary(summary: dict[str, int], elapsed: float = 0.0) -> None:
 
 def _render_json(report: ScanReport) -> str:
     """Serialize ScanReport to JSON string."""
-    data = {
+    data: dict = {
         "tool": report.tool,
         "version": report.version,
         "target": report.target,
@@ -580,6 +632,25 @@ def _render_json(report: ScanReport) -> str:
         ],
         "summary": report.summary,
     }
+    if report.ai_enabled:
+        data["ai_provider"] = report.ai_provider
+        data["ai_model"] = report.ai_model
+        data["findings"] = [
+            {
+                "rule_id": f.rule_id,
+                "severity": f.severity.value,
+                "name": f.name,
+                "description": f.description,
+                "file": str(f.file),
+                "line": f.line,
+                "column": f.column,
+                "match": f.match,
+                "context": f.context,
+                "ai_verdict": f.ai_verdict.value,
+                "ai_explanation": f.ai_explanation,
+            }
+            for f in report.findings
+        ]
     return json.dumps(data, indent=2, default=str)
 
 
